@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "User": {
+      "title": "Hồ sơ người chơi",
+      "description": "Thông tin toàn diện của người chơi bao gồm chỉ số RPG và tiến độ học tập.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "description": "Tên hiển thị của người chơi" },
+        "level": { "type": "integer", "description": "Cấp độ hiện tại" },
+        "xp": { "type": "integer", "description": "Kinh nghiệm hiện tại" },
+        "maxXp": { "type": "integer", "description": "Kinh nghiệm cần để lên cấp" },
+        "hp": { "type": "integer", "description": "Máu hiện tại" },
+        "maxHp": { "type": "integer", "description": "Máu tối đa" },
+        "inventory": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "instanceId": { "type": "string" },
+              "itemId": { "type": "string" },
+              "rarity": { "type": "string", "enum": ["common", "uncommon", "rare", "epic", "legendary"] },
+              "stats": { "type": "object" }
+            }
+          }, 
+          "description": "Danh sách vật phẩm cá nhân với chỉ số ngẫu nhiên" 
+        },
+        "equipped": { "type": "object", "description": "Bản đồ các vị trí trang bị trên cơ thể" },
+        "starPoints": { "type": "integer", "description": "Điểm thưởng dùng để đổi quà" },
+        "job": { "type": "string", "description": "Nghề nghiệp hiện tại (FF style)" },
+        "jobLevels": { "type": "object", "description": "Cấp độ thành thạo cho từng nghề nghiệp" },
+        "unlockedSubjects": { "type": "array", "items": { "type": "string" }, "description": "Danh sách ID môn học đã mở khóa" },
+        "completedChapters": { "type": "array", "items": { "type": "string" }, "description": "Danh sách ID chương đã hoàn thành" },
+        "currentChapterId": { "type": "string", "description": "ID chương hiện tại đang học" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "level", "xp", "maxXp", "hp", "maxHp", 
+        "inventory", "equipped", "starPoints",
+        "job", "jobLevels",
+        "unlockedSubjects", "completedChapters", 
+        "currentChapterId", "updatedAt"
+      ]
+    },
+    "ShopItem": {
+      "title": "Vật phẩm tại Cửa hàng Thiên Hà",
+      "description": "Vật phẩm có sẵn cho mọi người chơi mua bằng Điểm Sao.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string" },
+        "price": { "type": "integer" },
+        "stock": { "type": "integer", "description": "Số lượng còn lại (-1 cho vô hạn)" },
+        "rarity": { "type": "string" },
+        "nameOverride": { "type": "string" },
+        "descriptionOverride": { "type": "string" }
+      },
+      "required": ["itemId", "price", "stock"]
+    },
+    "Guild": {
+      "title": "Tổ đội học tập",
+      "description": "Đại diện cho nhóm học tập cộng đồng.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "members": { "type": "array", "items": { "type": "string" } },
+        "totalMastery": { "type": "integer" },
+        "icon": { "type": "string" }
+      },
+      "required": ["name", "members", "totalMastery"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Dữ liệu trung tâm của học sinh."
+    },
+    "/shop/{shopItemId}": {
+      "schema": "ShopItem",
+      "description": "Danh sách vật phẩm trong Cửa hàng chung của thế giới."
+    },
+    "/guilds/{guildId}": {
+      "schema": "Guild",
+      "description": "Danh sách các Tổ đội học tập."
+    },
+    "/admins/{adminId}": {
+      "schema": { "type": "object", "properties": { "role": { "type": "string" } } },
+      "description": "Danh sách các quản trị viên có quyền chỉnh sửa Cửa hàng."
+    },
+    "/test/connection": {
+      "schema": { "type": "object", "properties": {} },
+      "description": "Tài liệu dùng để kiểm tra tính sẵn sàng của kết nối Firestore."
+    }
+  }
+}

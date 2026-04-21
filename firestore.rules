@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true || 
+        request.auth.token.firebase.sign_in_provider == 'google.com'
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'quangdung167@gmail.com'
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- User Profiles ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      
+      function isValidUser(data) {
+        return data.get('level', 1) is int && data.level >= 1 &&
+               data.get('xp', 0) is int && data.xp >= 0 &&
+               data.get('maxXp', 100) is int && data.maxXp > 0 &&
+               data.get('hp', 0) is int && data.hp >= 0 &&
+               data.get('maxHp', 100) is int && data.maxHp > 0 &&
+               data.get('inventory', []) is list &&
+               data.get('equipped', {}) is map &&
+               data.get('starPoints', 0) is int &&
+               data.get('job', 'Novice') is string &&
+               data.get('jobLevels', {}) is map &&
+               data.get('unlockedSubjects', []) is list &&
+               data.get('completedChapters', []) is list &&
+               (data.get('currentChapterId', null) == null || data.get('currentChapterId', null) is string) &&
+               data.get('updatedAt', '') is string;
+      }
+
+      allow create: if isOwner(userId) && isValidId(userId) && 
+                      isValidUser(incoming()) && 
+                      incoming().level == 1;
+
+      allow update: if (isOwner(userId) || isAdmin()) && isValidId(userId) && 
+                      isValidUser(incoming()) && (
+        isAdmin() ||
+        incoming().diff(existing()).affectedKeys().hasAny([
+          'level', 'xp', 'maxXp', 'hp', 'maxHp', 'inventory', 'equipped', 'starPoints',
+          'job', 'jobLevels', 'unlockedSubjects', 'completedChapters', 'currentChapterId', 
+          'displayName', 'updatedAt'
+        ])
+      );
+    }
+
+    // --- Global Shop ---
+    match /shop/{shopItemId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // --- Admins List ---
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // --- Connectivity Test ---
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}
